@@ -1,0 +1,48 @@
+name: build-captive
+
+# Builds the patched NINA firmware for the Arduino Nano RP2040 Connect and
+# publishes the combined image as a release asset. The build runs entirely
+# inside Espressif's official ESP-IDF v4.4.8 Docker image (the version the
+# nina-fw README documents for `make`), so no toolchain setup is needed.
+#
+# Trigger: push a tag like `3.0.1-captive`, or run manually.
+
+on:
+  push:
+    tags:
+      - '*-captive'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Build firmware (ESP-IDF v4.4.8)
+        run: |
+          docker run --rm -v "$PWD":/data espressif/idf:v4.4.8 \
+            sh -c 'cd /data && RELEASE=1 NANO_RP2040_CONNECT=1 make && \
+                   python combine.py NINA-arduino.mbed_nano.nanorp2040connect'
+
+      - name: Show output
+        run: ls -la NINA-arduino.mbed_nano.nanorp2040connect* || (echo "build output missing" && exit 1)
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nina-rp2040-captive
+          path: NINA-arduino.mbed_nano.nanorp2040connect.bin
+          if-no-files-found: error
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: NINA-arduino.mbed_nano.nanorp2040connect.bin
