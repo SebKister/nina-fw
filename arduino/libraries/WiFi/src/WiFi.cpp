@@ -806,6 +806,31 @@ void WiFiClass::handleSystemEvent(system_event_t* event)
         tcpip_adapter_get_ip_info(TCPIP_ADAPTER_IF_AP, &_ipInfo);
       }
 
+      // --- Captive-portal support (JedEye fork) ---
+      // Stock nina-fw never enables the DHCP DNS offer, so SoftAP clients get
+      // no resolver and OS captive-portal probes never reach the host MCU.
+      // Hand clients the AP's own IP as their DNS server and turn on OFFER_DNS,
+      // so a DNS responder on the host MCU can answer every query with the AP
+      // IP and the landing page opens automatically on connect.
+      {
+        tcpip_adapter_dhcps_stop(TCPIP_ADAPTER_IF_AP);
+
+        tcpip_adapter_dns_info_t dnsInfo;
+        memset(&dnsInfo, 0, sizeof(dnsInfo));
+        dnsInfo.ip.type = IPADDR_TYPE_V4;
+        dnsInfo.ip.u_addr.ip4.addr = _ipInfo.ip.addr; // AP IP, e.g. 192.168.4.1
+        // tcpip_adapter has no TCPIP_ADAPTER_DNS_MAIN alias; tcpip_adapter_dns_type_t
+        // is a typedef of esp_netif_dns_type_t, so use the esp_netif enum value.
+        tcpip_adapter_set_dns_info(TCPIP_ADAPTER_IF_AP, ESP_NETIF_DNS_MAIN, &dnsInfo);
+
+        uint8_t dhcpsOfferDns = 0x02; // OFFER_DNS
+        tcpip_adapter_dhcps_option(TCPIP_ADAPTER_OP_SET, TCPIP_ADAPTER_DOMAIN_NAME_SERVER,
+                                   &dhcpsOfferDns, sizeof(dhcpsOfferDns));
+
+        tcpip_adapter_dhcps_start(TCPIP_ADAPTER_IF_AP);
+      }
+      // --- end captive-portal patch ---
+
       _status = WL_AP_LISTENING;
       xEventGroupSetBits(_eventGroup, BIT1);
       break;
