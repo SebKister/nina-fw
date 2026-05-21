@@ -28,8 +28,8 @@ jobs:
       - name: Build firmware (ESP-IDF v4.4.8)
         run: |
           docker run --rm -v "$PWD":/data espressif/idf:v4.4.8 \
-            -- sh -c 'cd /data && RELEASE=1 NANO_RP2040_CONNECT=1 make && \
-                      python combine.py NINA-arduino.mbed_nano.nanorp2040connect'
+            sh -c 'cd /data && RELEASE=1 NANO_RP2040_CONNECT=1 make && \
+                   python combine.py NINA-arduino.mbed_nano.nanorp2040connect'
 
       - name: Show output
         run: ls -la NINA-arduino.mbed_nano.nanorp2040connect* || (echo "build output missing" && exit 1)

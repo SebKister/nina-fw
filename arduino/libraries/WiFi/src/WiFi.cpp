@@ -31,6 +31,7 @@
 #include <lwip/sockets.h>
 #include <lwip/ip_addr.h>
 #include <lwip/inet_chksum.h>
+#include <dhcpserver/dhcpserver.h> // OFFER_DNS for the SoftAP captive-portal DNS offer
 
 #include "WiFi.h"
 
@@ -823,7 +824,7 @@ void WiFiClass::handleSystemEvent(system_event_t* event)
         // is a typedef of esp_netif_dns_type_t, so use the esp_netif enum value.
         tcpip_adapter_set_dns_info(TCPIP_ADAPTER_IF_AP, ESP_NETIF_DNS_MAIN, &dnsInfo);
 
-        uint8_t dhcpsOfferDns = 0x02; // OFFER_DNS
+        uint8_t dhcpsOfferDns = OFFER_DNS; // dhcps_offer_option from dhcpserver.h
         tcpip_adapter_dhcps_option(TCPIP_ADAPTER_OP_SET, TCPIP_ADAPTER_DOMAIN_NAME_SERVER,
                                    &dhcpsOfferDns, sizeof(dhcpsOfferDns));
 
